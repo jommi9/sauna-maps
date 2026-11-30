@@ -72,7 +72,7 @@ V = [
   "Separate men's (30 bathers) and women's (20) sides, heated with IKI stoves; a public sauna since the 1950s","No pool","Mon, Wed–Fri 15:00–20:00 · Sat 14:00–18:00, bathe for an hour after · closed Tue & Sun","An old-school neighbourhood sauna",None,None,
   "https://www.saunahermanni.fi/"],
  ["Lapinlahden Lähteen sauna",60.168218,24.912706,"Public sauna","Lapinlahti",12,"€12 / 2h · students, unemployed and pensioners €6 · towel €5 · seat cover €2.50","no","",
-  "The 1880s sauna building of the old Lapinlahti hospital, by their account the oldest working sauna in Helsinki open to the public; room for 10, one shared changing room, a volunteer sauna host on duty","No pool; the shore is under 100 m away","Public turns on set dates, listed month by month on their page: mixed turns and women's turns, no booking","A small sauna in the old hospital park",None,
+  "The 1880s sauna building of the old Lapinlahti hospital, by their account the oldest working sauna in Helsinki open to the public; room for 10, one shared changing room, a volunteer sauna host on duty","No pool; a swimming beach on the sea under 100 m from the sauna","Public turns on set dates, listed month by month on their page: mixed turns and women's turns, no booking","A small sauna in the old hospital park",None,
   "Open to the public only on the listed turns, so check the month's dates first. Pay at Café Lähde, or the sauna host when the café is shut.",
   "https://lapinlahdenlahde.fi/en/the-lahde-sauna/"],
  ["Löylykontti Sörnäinen",60.182325,24.963295,"Self-service sauna","Sörnäinen",5,"€5–14 per person per hour, by time of day · whole sauna €29–129 / hour · booked and paid online","no","",
