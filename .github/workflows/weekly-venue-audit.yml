@@ -118,9 +118,14 @@ jobs:
           EOF_TEXT
           echo "" >> "$BODY"
           echo "_Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}_" >> "$BODY"
-          EXISTING=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number' || true)
+          # GitHub answers a busy moment with a 504 (it did on 11 December 2026), so every call is
+          # tried three times. The open issue is found by listing open issues, not by search,
+          # which is the slowest and least reliable of GitHub's endpoints.
+          retry(){ for n in 1 2 3; do "$@" && return 0; echo "attempt $n failed, waiting" >&2; sleep $((n * 20)); done; return 1; }
+          EXISTING=$(retry gh api "repos/${{ github.repository }}/issues?state=open&per_page=100" \
+                       --jq "[.[] | select(.pull_request == null and .title == \"$TITLE\")][0].number // empty")
           if [ -n "$EXISTING" ]; then
-            gh issue comment "$EXISTING" --body-file "$BODY"
+            retry gh issue comment "$EXISTING" --body-file "$BODY"
           else
-            gh issue create --title "$TITLE" --body-file "$BODY"
+            retry gh issue create --title "$TITLE" --body-file "$BODY"
           fi
