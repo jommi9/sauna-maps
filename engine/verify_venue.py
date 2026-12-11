@@ -21,9 +21,8 @@ PAUSE = [r"vor(ü|ue)bergehend geschlossen", r"sommerpause", r"summer break", r"
          r"renovier", r"wieder ab", r"temporarily closed"]
 
 def text_of(url, timeout=25):
-    req = urllib.request.Request(url, headers=UA)
     try:
-        r = urllib.request.urlopen(req, timeout=timeout)
+        r = city.fetch(url, timeout=timeout)
         raw = r.read(600_000).decode(r.headers.get_content_charset() or "utf-8", "replace")
         code, final = r.status, r.geturl()
     except urllib.error.HTTPError as e:

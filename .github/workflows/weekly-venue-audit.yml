@@ -99,23 +99,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TITLE="Venue audit: some entries need checking"
-          BODY=$(printf '%s\n' \
-            "The weekly run fixed what it could prove and left the rest. Below is what it could not settle." \
-            "" \
-            '`STALE NOTICE` a closure banner whose date has passed · `UNREACHABLE` / `LIKELY CLOSED` · `SUSPECT` the site never mentions a sauna · `PAUSED` a current closure · an anchor that matched the wrong number of times means that city's `sources.py` needs re-pinning.' \
-            "" \
-            "### What the self-updater did" \
-            '```' "$(cat "$RUNNER_TEMP/update.txt")" '```' \
-            "" \
-            "### Audit" \
-            '```' "$(cat "$RUNNER_TEMP/audit.txt")" '```' \
-            "" \
-            "Edit the city's \`venues.py\` (\`berlin/venues.py\`) - it is the source of truth, and the Notion page is generated from it. Read prices and hours off the venue's own page, never off an aggregator. See CLAUDE.md." \
-            "" \
-            "_Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}_")
+          BODY="$RUNNER_TEMP/issue.md"
+          FENCE='```'
+          # The fixed text sits in a quoted heredoc, so an apostrophe or a backtick in it can
+          # never end a shell string. Until 11 December 2026 it was a single-quoted printf
+          # argument, and "city's" ended it: every run from 30 November failed here and the
+          # issue went quiet.
+          cat > "$BODY" <<'EOF_TEXT'
+          The weekly run fixed what it could prove and left the rest. Below is what it could not settle.
+
+          `STALE NOTICE` a closure banner whose date has passed · `UNREACHABLE` / `LIKELY CLOSED` · `SUSPECT` the site never mentions a sauna · `PAUSED` a current closure · an anchor that matched the wrong number of times means that city's `sources.py` needs re-pinning.
+
+          ### What the self-updater did
+          EOF_TEXT
+          { echo "$FENCE"; cat "$RUNNER_TEMP/update.txt"; echo "$FENCE"; echo; echo "### Audit"; echo "$FENCE"; cat "$RUNNER_TEMP/audit.txt"; echo "$FENCE"; echo; } >> "$BODY"
+          cat >> "$BODY" <<'EOF_TEXT'
+          Edit the city's `venues.py` (`berlin/venues.py`): it is the source of truth, and the Notion page is generated from it. Read prices and hours off the venue's own page, never off an aggregator. See CLAUDE.md.
+          EOF_TEXT
+          echo "" >> "$BODY"
+          echo "_Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}_" >> "$BODY"
           EXISTING=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number' || true)
           if [ -n "$EXISTING" ]; then
-            gh issue comment "$EXISTING" --body "$BODY"
+            gh issue comment "$EXISTING" --body-file "$BODY"
           else
-            gh issue create --title "$TITLE" --body "$BODY"
+            gh issue create --title "$TITLE" --body-file "$BODY"
           fi
