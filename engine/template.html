@@ -625,6 +625,8 @@ button.btn{border:0; cursor:pointer}
   max-width:calc(100vw - 32px); padding:10px 16px; border-radius:var(--r); background:var(--label); color:var(--bg);
   font:500 14px var(--font); box-shadow:var(--shadow-lift);
 }
+.toast{display:flex; align-items:center; gap:12px; white-space:nowrap}
+.toast .btn{flex:none; height:30px; padding:0 12px; background:var(--bg); color:var(--label)}
 .sign{
   display:flex; align-items:center; gap:14px; margin-top:32px; padding-top:22px;
   border-top:1px solid var(--sep); color:var(--label-2); font-size:13px;
@@ -2047,12 +2049,61 @@ function signIn(why){
   d.querySelector("[data-say]").textContent = "Keeps your saves and visits. Use the same account each time.";
   d.showModal();
 }
+/* Posting to X. Sign-in only reads (tweet.read, users.read), so the page never posts for anyone:
+   "post on X" opens X's own compose page (the web intent, https://x.com/intent/post) with the
+   words filled in, and the person posts it themselves. On a phone that link opens the X app when
+   it is installed. The link in the post is the sauna's share page, so the post gets its picture. */
+const XMAX = 280, XURL = 23;                        // X counts every link as 23, wherever it is
+const shareOf = v => `https://jommi.fi/sauna/${HERE}/s/${slugOf(v)}/`;
+/* X's own weighting (twitter-text v3): Latin and common punctuation count 1, the rest 2 (the star, emoji). */
+const xWeight = s => { let n = 0; for (const ch of s){ const c = ch.codePointAt(0);
+  n += c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247) ? 1 : 2; } return n; };
+/* Anything that might be a link in someone's text counts at least 23: X may or may not take it for one. */
+const LINKY = /(?:https?:\/\/)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/\S*)?/gi;
+const xLen = s => { let n = 0, at = 0;
+  for (const m of s.matchAll(LINKY)){ n += xWeight(s.slice(at, m.index)) + Math.max(XURL, xWeight(m[0])); at = m.index + m[0].length; }
+  return n + xWeight(s.slice(at)); };
+/* head kept whole, then the person's words, cut with an ellipsis so that it and the link fit in 280:
+   never inside a link, and at a space when there is one close by. */
+function xText(head, body){
+  const room = XMAX - XURL - 1, join = b => b ? head + "\n\n" + b : head;
+  body = String(body || "").trim();
+  if (xLen(join(body)) <= room) return join(body);
+  const ends = [];                                  // where each character as a person sees it ends
+  if (typeof Intl.Segmenter === "function") for (const s of new Intl.Segmenter().segment(body)) ends.push(s.index + s.segment.length);
+  else { let i = 0; for (const ch of body) ends.push(i += ch.length); }
+  const spans = [...body.matchAll(LINKY)].map(m => [m.index, m.index + m[0].length]);
+  for (let k = ends.length - 1; k >= 0; k--){
+    let at = ends[k];
+    const sp = body.slice(0, at).search(/\s\S*$/);
+    if (sp > 0 && at - sp < 40 && /\S/.test(body[at] || "")) at = sp;
+    at = spans.reduce((a, [s, e]) => a > s && a < e ? s : a, at);
+    const kept = body.slice(0, at).trimEnd(), t = kept ? join(kept + "\u2026") : head;
+    if (xLen(t) <= room) return t;
+  }
+  return head;
+}
+const xIntent = (v, text) => "https://x.com/intent/post?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(shareOf(v));
+const xStars = r => "\u2605".repeat(Math.floor(r)) + (r % 1 ? "\u00bd" : "");
+const xReview = (v, r) => xIntent(v, xText(`${v.name} ${xStars(+r.rating)}`, r.text));
+const xVisit = (v, x) => {
+  const t = [x.hot != null ? `sauna ${toUnit(x.hot)}\u00b0${TU}` : "", x.plunge != null ? `plunge ${toUnit(x.plunge)}\u00b0${TU}` : ""].filter(Boolean).join(" \u00b7 ");
+  return xIntent(v, xText(t ? `${v.name}\n${t}` : v.name, x.note));
+};
+const xButton = href => `<a class="btn quiet" href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-xpost>${XG}&nbsp;post on X</a>`;
+
 let toastEl = null, toastT = 0;
-function toast(text){
-  if (!toastEl){ toastEl = document.createElement("div"); toastEl.className = "toast"; toastEl.setAttribute("role", "status"); }
+/* A toast can carry a "post on X" link (href), so posting what was just saved is one tap. */
+function toast(text, href){
+  if (!toastEl){
+    toastEl = document.createElement("div"); toastEl.className = "toast"; toastEl.setAttribute("role", "status");
+    toastEl.addEventListener("click", e => { if (e.target.closest("[data-xpost]")) toastEl.hidden = true; });
+  }
   (panelD.open ? panelD : document.body).appendChild(toastEl);   /* a modal dialog covers the page, so the toast goes inside it */
-  toastEl.textContent = text; toastEl.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 3200);
+  toastEl.textContent = text;
+  if (href) toastEl.insertAdjacentHTML("beforeend", xButton(href));
+  toastEl.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, href ? 9000 : 3200);
 }
 
 function setMe(r){
@@ -2137,10 +2188,10 @@ document.addEventListener("keydown", e => {
 function drawTags(v){
   const tags = cardOf.get(v.id).querySelector(".tags");
   let t = tags.querySelector("[data-me]");
-  const bits = SOC.me ? [ME.saved.has(v.name) ? "★ saved" : "", ME.been.has(v.name) ? "✓ been" : ""].filter(Boolean) : [];
+  const bits = SOC.me ? [ME.saved.has(v.name) ? "\u2605 saved" : "", ME.been.has(v.name) ? "\u2713 been" : ""].filter(Boolean) : [];
   if (!bits.length){ if (t) t.remove(); return; }
   if (!t){ t = document.createElement("span"); t.className = "tag-me"; t.dataset.me = ""; tags.appendChild(t); }
-  t.textContent = bits.join(" · ");
+  t.textContent = bits.join(" \u00b7 ");
 }
 /* How many people saved a sauna and how often it has been visited, on its row. */
 function drawCounts(v){
@@ -2186,17 +2237,18 @@ function drawMine(v){
   const saved = ME.saved.has(v.name), been = days.includes(t), mine = SOC.mine.get(v.name);
   box.innerHTML = `
     <div class="row">
-      <button class="btn ${saved ? "on" : "quiet"}" type="button" data-save aria-pressed="${saved}">${saved ? "★ saved" : "☆ save"}</button>
-      <button class="btn ${been ? "on" : "quiet"}" type="button" data-today aria-pressed="${been}">${been ? "✓ been today" : "been here today"}</button>
+      <button class="btn ${saved ? "on" : "quiet"}" type="button" data-save aria-pressed="${saved}">${saved ? "\u2605 saved" : "\u2606 save"}</button>
+      <button class="btn ${been ? "on" : "quiet"}" type="button" data-today aria-pressed="${been}">${been ? "\u2713 been today" : "been here today"}</button>
       <button class="btn quiet" type="button" data-other aria-expanded="false">log a past visit</button>
       ${canReview() ? `<button class="btn quiet" type="button" data-write>${mine ? "edit your review" : "write a review"}</button>` : ""}
+      ${mine ? xButton(xReview(v, mine)) : ""}
     </div>
     <div class="row" data-pick hidden>
       <input type="date" min="2000-01-01" max="${t}" value="${t}" aria-label="Day of the visit">
       <button class="btn quiet" type="button" data-log>log visit</button>
     </div>
     ${days.length ? `<p class="hint">you've been here ${days.length === 1 ? "once" : days.length + " times"}. tap a day to take it back.</p>
-    <div class="days">${days.map(d => `<button class="day" type="button" data-day="${d}" aria-label="Remove the visit on ${dayText(d)}">${dayText(d)}<i aria-hidden="true">×</i></button>`).join("")}</div>` : ""}
+    <div class="days">${days.map(d => `<button class="day" type="button" data-day="${d}" aria-label="Remove the visit on ${dayText(d)}">${dayText(d)}<i aria-hidden="true">\u00d7</i></button>`).join("")}</div>` : ""}
     ${days.length ? logForm(v, days) : ""}
     <div data-wr></div>`;
 }
@@ -2216,7 +2268,7 @@ function logForm(v, days){
         <label>plunge <input type="number" inputmode="decimal" min="${plo}" max="${phi}" step="0.5" data-lplunge value="${shown(x.plunge)}"> \u00b0${TU}</label>
       </div>
       <textarea maxlength="280" placeholder="how was it? a line for the next person (optional)" data-lnote>${esc(x.note || "")}</textarea>
-      <div class="row"><button class="btn quiet" type="button" data-lsave>save note</button><p class="err" data-lerr hidden></p></div>
+      <div class="row"><button class="btn quiet" type="button" data-lsave>save note</button>${xButton(xVisit(v, x))}<p class="err" data-lerr hidden></p></div>
     </div>`;
 }
 const fromUnit = (n, whole) => {
@@ -2235,7 +2287,7 @@ async function saveLog(v, box){
     const x = SOC.visits.find(y => y.venue === v.name && y.day === day);
     if (x) Object.assign(x, { note: r.note, hot: r.hot, plunge: r.plunge });
     logDay.set(v.name, day);
-    drawMine(v); toast("note saved"); loadPublic(true);
+    drawMine(v); toast("note saved", xVisit(v, x || { ...log, ...r })); loadPublic(true);
   } catch (x) { err.textContent = x.message; err.hidden = false; }
 }
 function drawWriter(v){
@@ -2248,7 +2300,7 @@ function drawWriter(v){
           `<span class="st" data-star="${i}"><i></i></span>`).join("")}</div>
         <span class="stars-n" aria-hidden="true"></span>
       </div>
-      <textarea maxlength="800" placeholder="the heat, the löyly, the crowd, when to go"></textarea>
+      <textarea maxlength="800" placeholder="the heat, the l\u00f6yly, the crowd, when to go"></textarea>
       <p class="err" hidden></p>
       <div class="row">
         <button class="btn primary" type="button" data-post>${mine ? "save review" : "post review"}</button>
@@ -2285,7 +2337,7 @@ function drawWriter(v){
     e.target.disabled = true;
     try {
       const r = await api("/review", { venue: v.name, rating, text: ta.value });
-      SOC.mine.set(v.name, r); drawMine(v); toast("review posted"); loadPublic(true);
+      SOC.mine.set(v.name, r); drawMine(v); toast("review posted", xReview(v, r)); loadPublic(true);
     } catch (x) { err.textContent = x.message; err.hidden = false; e.target.disabled = false; }
   });
   box.querySelector("[data-cancel]").addEventListener("click", () => { box.innerHTML = ""; });
@@ -2305,7 +2357,7 @@ function drawLive(v){
     <blockquote class="rev">
       <p class="rev-t">${esc(r.text)}</p>
       <footer>${avatar(r, true)}<span class="rev-w">${xLink(r, esc(r.name))}</span>
-        <span class="rev-m">${starRow(r.rating)} · ${dayText(r.day)}</span></footer>
+        <span class="rev-m">${starRow(r.rating)} \u00b7 ${dayText(r.day)}</span></footer>
     </blockquote>`).join("");
 }
 async function logVisit(v, day, on){
@@ -2315,6 +2367,7 @@ async function logVisit(v, day, on){
     else SOC.visits = SOC.visits.filter(x => !(x.venue === v.name && x.day === day));
     ME.been = new Set(SOC.visits.map(x => x.venue));
     drawMine(v); drawTags(v); drawAcct(); loadPublic(true);
+    if (on) toast("visit logged", xVisit(v, SOC.visits.find(x => x.venue === v.name && x.day === day) || {}));
     if (F.mine.size) run();
   } catch (x) { toast(x.message); }
 }
@@ -2396,7 +2449,7 @@ function drawJoin(){
   }
   if (me.role === "member"){
     join.innerHTML = `<p>Tell the editor which saunas you go to, how often, and what you look for in one. The answer shows up here.</p>
-      <textarea maxlength="500" aria-label="Your application" placeholder="I go to …"></textarea><p class="err" hidden></p>
+      <textarea maxlength="500" aria-label="Your application" placeholder="I go to \u2026"></textarea><p class="err" hidden></p>
       <div><button class="btn primary" type="button" data-apply>apply to review</button></div>`;
     return;
   }
@@ -2405,9 +2458,9 @@ function drawJoin(){
   if (me.role === "reviewer"){ join.innerHTML = `<p>You're on the panel. Open a sauna's card to write a review.</p>`; return; }
   /* the editor: applications waiting, then everyone on the panel */
   const a = SOC.admin;
-  if (!a){ join.innerHTML = `<p>Loading applications…</p>`; return; }
+  if (!a){ join.innerHTML = `<p>Loading applications\u2026</p>`; return; }
   join.innerHTML = `<p><b>applications</b></p>` + (a.applications.length ? `<div class="queue">${a.applications.map(x => `
-      <div class="q"><div class="who">${avatar(x)}<span>${xLink(x, esc(x.name))} <span class="rev-m">@${esc(x.handle)} on ${x.via === "github" ? "GitHub" : "X"} · ${dayText(x.day)}</span></span></div>
+      <div class="q"><div class="who">${avatar(x)}<span>${xLink(x, esc(x.name))} <span class="rev-m">@${esc(x.handle)} on ${x.via === "github" ? "GitHub" : "X"} \u00b7 ${dayText(x.day)}</span></span></div>
         <p>${esc(x.note)}</p>
         <div class="mine"><div class="row"><button class="btn primary" type="button" data-verdict="approve" data-h="${esc(x.handle)}" data-via="${x.via === "github" ? "github" : "x"}">approve</button>
         <button class="btn quiet" type="button" data-verdict="reject" data-h="${esc(x.handle)}" data-via="${x.via === "github" ? "github" : "x"}">reject</button></div></div></div>`).join("")}</div>`
