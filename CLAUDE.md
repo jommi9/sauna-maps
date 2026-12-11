@@ -312,6 +312,13 @@ Rules that keep it coherent:
   back to the city's `og.png`. Run that after adding or renaming a venue or giving it a photo,
   then rebuild. `slug_of` in `assemble.py` and `slugOf` in the template must stay the same rule.
   The artifact has no such pages, so there "share" copies the `#` address.
+- "nearest first" in the order menu asks the browser for the visitor's position, once, only when
+  they pick it, and keeps it in the tab: nothing is stored or sent. Each card then gets a distance
+  tag in a straight line (km, or miles in a city whose `temp` is `"F"`), and a line under the list
+  heading says when location was refused or the person is over 80 km from every sauna. The
+  option is left out where location cannot work (an insecure page, or a frame that withholds it).
+  The page has no "you are here" dot on the map: venue positions are projected by the build
+  (`v.x`, `v.y`), and the page has no projection of its own to place one.
 - Until the script at the foot of the page has run there is no list and no map, so the page shows
   a loading state: steam rising where the map will be and ghost rows in the list (`.loading`,
   and `.wrap.ready` once `run()` is done). Do not make the first screen depend on the script.

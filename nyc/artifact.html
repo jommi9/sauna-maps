@@ -345,7 +345,7 @@ svg.map.dragging{cursor:grabbing}
 .fin .sc{margin-left:2px; padding-left:7px; border-left:1px solid var(--sep); font:600 13px var(--font-num); font-variant-numeric:tabular-nums}
 .fin .sc i{font-style:normal; font-size:11px; margin-left:2px; color:var(--ember)}
 .tags{display:flex; flex-wrap:wrap; gap:6px; margin:11px 0 0}
-.status, .price, .pick-tag, .temp, .count, .tag-me{
+.status, .price, .pick-tag, .temp, .count, .tag-me, .dist{
   display:inline-flex; align-items:center; height:24px; padding:0 9px; border-radius:3px;
   font:600 12.5px var(--font); white-space:nowrap;
 }
@@ -357,6 +357,10 @@ svg.map.dragging{cursor:grabbing}
 .status.open::before, .status.shut::before{animation:live 1.8s ease-in-out infinite}
 @keyframes live{0%, 100%{opacity:1; transform:scale(1)} 50%{opacity:.2; transform:scale(.65)}}
 .price{color:var(--label); background:var(--fill); font-variant-numeric:tabular-nums}
+.dist{color:var(--tint); background:var(--tint-soft); font-variant-numeric:tabular-nums}
+.dist[hidden]{display:none}
+.near-msg{margin:6px 0 0; font:13px/1.4 var(--font); color:var(--label-2)}
+.near-msg[hidden]{display:none}
 .pick-tag{color:var(--ember); background:var(--ember-soft)}
 /* the hottest cabin and the cold plunge, numbers first the way a sauna-goer reads them */
 .temp{color:var(--ember); background:var(--ember-soft); font-variant-numeric:tabular-nums; gap:5px}
@@ -721,7 +725,7 @@ button.btn{border:0; cursor:pointer}
    fading in from the top, a title that thins upward like steam, and a thermometer line
    under the header running from the cold plunge to the hot stones. */
 body{letter-spacing:0}
-.stats dt, .rows dt, .lbl, .lhead .c, .snap .tag, .status, .price, .temp, .count, .pick-tag, .tag-me, .fin, .sort, .clear, .chip, .unit button{
+.stats dt, .rows dt, .lbl, .lhead .c, .snap .tag, .status, .price, .temp, .count, .pick-tag, .tag-me, .dist, .fin, .sort, .clear, .chip, .unit button{
   font-family:var(--mono) !important; text-transform:uppercase; letter-spacing:.05em; font-size:11px !important; font-weight:500 !important}
 .top{display:block; position:relative; padding-block:40px 28px}
 .top::before{content:""; position:absolute; inset:0 0 auto 0; height:118px; z-index:-1; background:var(--bark) 0 0/280px 130px;
@@ -937,8 +941,9 @@ button.src{border:0; cursor:pointer}
           <option value="visits">most visited first</option>
         </select>
       </div>
+      <p class="near-msg" id="near-msg" role="status" hidden></p>
       <ul class="cards" id="cards"></ul>
-      <p class="none-msg" id="none" hidden>nothing matches. raise the price limit or clear a filter.</p>
+      <p class="none-msg" id="none" hidden>nothing matches. clear a filter to see more.</p>
     </div>
 
     <div class="mapcol">
@@ -1534,6 +1539,7 @@ V.forEach(v => {
     <div class="tags">
       <span class="status ${STATUS_CLASS[st]}" data-status title="As of this minute, New York time">${statusText(v, cityNow())}</span>
       <span class="price">${priceShort(v)}</span>
+      <span class="dist" data-dist hidden></span>
       ${v.hot != null ? `<span class="temp" data-temp title="hottest sauna${v.plunge != null ? " / cold plunge" : ""}">${tempTag(v)}</span>` : ""}
       ${v.badge ? `<span class="pick-tag" title="Picked by ${CURATOR.name}"><i class="av" aria-hidden="true">${CURATOR.name[0]}</i>${lower(v.badge)}</span>` : ""}
     </div>
@@ -1673,7 +1679,51 @@ const ORDERS = [
   ["price", "cheapest first", v => v.price == null || v.pricing === "group" ? null : v.price],
   ["saved", "most saved first", v => -(COUNTS.get(v.name)?.saved || 0) || null],
   ["visits", "most visited first", v => -(COUNTS.get(v.name)?.visits || 0) || null],
+  ["near", "nearest first", v => YOU ? away(v) : null],
 ];
+/* ---------- nearest first ----------
+   Asked for once, when someone picks "nearest first", never on load. The position stays in this
+   tab: nothing is stored or sent anywhere. Each card then says how far it is in a straight line
+   (km, or miles where the city reads in Fahrenheit). If the browser says no, the list goes back
+   to the order it had and a line under the heading says why. */
+let YOU = null;
+const DU = "F" === "F" ? "mi" : "km";
+/* Not offered where it cannot work: an insecure page, or a frame whose host withholds location
+   (the artifact, on browsers that say so through featurePolicy). Elsewhere a "no" still lands
+   in the message line below. */
+const CAN_LOCATE = "geolocation" in navigator && window.isSecureContext
+  && !(document.featurePolicy && !document.featurePolicy.allowsFeature("geolocation"));
+function away(v){
+  const r = Math.PI / 180, dLat = (v.lat - YOU.lat) * r, dLon = (v.lon - YOU.lon) * r;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(YOU.lat * r) * Math.cos(v.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));                       // km
+}
+function awayText(km){
+  if (DU === "mi"){ const mi = km / 1.609344; return mi < 0.2 ? `${Math.round(mi * 5280 / 50) * 50} ft` : `${mi < 10 ? mi.toFixed(1) : Math.round(mi)} mi`; }
+  return km < 1 ? `${Math.max(50, Math.round(km * 1000 / 50) * 50)} m` : `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+}
+function showAway(){
+  V.forEach(v => {
+    const t = cardOf.get(v.id)?.querySelector("[data-dist]"); if (!t) return;
+    t.textContent = awayText(away(v)); t.title = "In a straight line from where you are"; t.hidden = false;
+  });
+}
+const nearMsg = document.getElementById("near-msg");
+function locate(before){
+  nearMsg.textContent = "finding where you are\u2026"; nearMsg.hidden = false;
+  navigator.geolocation.getCurrentPosition(p => {
+    YOU = { lat: p.coords.latitude, lon: p.coords.longitude };
+    nearMsg.hidden = true; showAway();
+    const far = Math.min(...V.map(away));
+    if (far > 80){ nearMsg.textContent = `you are ${awayText(far)} from the nearest sauna on this map.`; nearMsg.hidden = false; }
+    orderBy = "near"; sortEl.value = "near"; sortCards(); cards.scrollTop = 0;
+  }, e => {
+    orderBy = before; sortEl.value = before;
+    nearMsg.textContent = e.code === 1 ? "location is turned off for this page, so the list stays as it was."
+                                       : "couldn't find where you are just now. try again in a moment.";
+    nearMsg.hidden = false;
+  }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+}
 const sortEl = document.getElementById("sort");
 let orderBy = "pick";
 function sortCards(){
@@ -1687,13 +1737,16 @@ function sortCards(){
 }
 /* Options are rebuilt rather than hidden: Safari ignores hidden on an <option>. */
 function offerOrders(){
-  const usable = ORDERS.filter(([k, , key]) => k === "pick" || V.filter(v => key(v) != null).length >= 2);
+  const usable = ORDERS.filter(([k, , key]) => k === "pick" || (k === "near" ? CAN_LOCATE && V.length >= 2 : V.filter(v => key(v) != null).length >= 2));
   if (!usable.some(o => o[0] === orderBy)) orderBy = "pick";
   sortEl.innerHTML = usable.map(([k, label]) => `<option value="${k}"${k === orderBy ? " selected" : ""}>${label}</option>`).join("");
   sortEl.hidden = usable.length < 2;
   sortCards();
 }
-sortEl.addEventListener("change", () => { orderBy = sortEl.value; sortCards(); if (sel != null) revealCard(sel); });
+sortEl.addEventListener("change", () => {
+  if (sortEl.value === "near" && !YOU){ locate(orderBy); return; }
+  orderBy = sortEl.value; sortCards(); if (sel != null) revealCard(sel);
+});
 offerOrders();
 document.getElementById("q").addEventListener("input", e => { F.q = e.target.value.trim().toLowerCase(); run(); });
 document.getElementById("g-open").addEventListener("click", e => {
