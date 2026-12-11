@@ -21,6 +21,11 @@ city.enter()
 UA = city.UA
 EURO = r"€\s?(\d{1,4}(?:[.,]\d{1,2})?)|(?<![:.\d])(\d{1,4}(?:[.,]\d{1,2})?)\s?(?:€|EUR\b)(?!\s?\d)"
 TIME = r"(?<!\d)(\d{1,2})[:.](\d{2})(?!\d)"
+# A range carries its currency sign once, at one end: "€8–14" or "8,00–14,00 €". EURO alone
+# reads only the end next to the sign, so the listing's "€8–14" and the page's "8,00–14,00 €"
+# shared no figure and Löylykontti was flagged as if its prices had vanished. Both ends count.
+NUM = r"(\d{1,4}(?:[.,]\d{1,2})?)"
+RANGE = rf"€\s?{NUM}\s?-\s?{NUM}|(?<![:.\d]){NUM}\s?-\s?{NUM}\s?(?:€|EUR\b)"
 
 def norm(s):
     return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", s).replace("–", "-").replace("—", "-"))
@@ -32,6 +37,10 @@ def euros(s):
         f = float(v)
         if 1 <= f <= 500:                      # ignore years, phone fragments, huge memberships
             out.add(f"{f:g}")
+    for m in re.finditer(RANGE, norm(s)):
+        for g in m.groups():
+            if g and 1 <= float(g.replace(",", ".")) <= 500:
+                out.add(f"{float(g.replace(',', '.')):g}")
     return out
 
 def times(s):
