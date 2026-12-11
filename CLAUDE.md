@@ -396,6 +396,14 @@ links instead. The code is the last block of `engine/template.html`'s script ("t
   that person and the latest reported sauna and plunge figures. **A visitor's number is their
   word, not a venue fact**: it never goes into `venues.py`, never feeds the row's temperature tag
   or the sorts, and people who keep off the board are left out of it.
+- "post on X" never posts for anyone: sign-in asks X only for `tweet.read` and `users.read`, and
+  must stay that way. The button opens X's web intent (`x.com/intent/post?text=...&url=...`, a
+  new tab, the X app on a phone) with the words filled in. It stands beside "edit your review"
+  (venue, the rating as ★ and ½, the review), beside "save note" on a logged visit (venue, the
+  temperatures given, the note), and in the toast after saving either. The link is always the
+  sauna's share page, `https://jommi.fi/sauna/<city>/s/<slug>/` (`shareOf`), and `xText` cuts the
+  person's words with an ellipsis so the post stays under 280 by X's own counting (★ and emoji
+  weigh 2, any link 23). Like the rest of the layer it exists only where `/me` answers `on: true`.
 - The public feed also counts saves per sauna, so each row shows "N saved · N visits" and the
   list can be sorted by either. Like the rest of the layer, none of this exists off jommi.fi.
 
