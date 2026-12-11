@@ -75,7 +75,7 @@ V = [
   "The 1880s sauna building of the old Lapinlahti hospital, by their account the oldest working sauna in Helsinki open to the public; room for 10, one shared changing room, a volunteer sauna host on duty","No pool; a swimming beach on the sea under 100 m from the sauna","Public turns on set dates, listed month by month on their page: mixed turns and women's turns, no booking","A small sauna in the old hospital park",None,
   "Open to the public only on the listed turns, so check the month's dates first. Pay at Café Lähde, or the sauna host when the café is shut.",
   "https://lapinlahdenlahde.fi/en/the-lahde-sauna/"],
- ["Löylykontti Sörnäinen",60.182325,24.963295,"Self-service sauna","Sörnäinen",5,"€5–14 per person per hour, by time of day · whole sauna €29–129 / hour · booked and paid online","no","",
+ ["Löylykontti Sörnäinen",60.182325,24.963295,"Self-service sauna","Sörnäinen",8,"€8–14 per person per hour, by time of day · whole sauna €29–129 / hour · booked and paid online","no","",
   "Two saunas on the seafront promenade, Meri and Suvi, 10 bathers each and sold by the hour; mixed, swimsuits required. Self-service: a door code comes by email and the stove heats itself for the booking","The sea, all year, down heated steps from the terrace; an ice hole in winter","By the booked hour; free times are in their calendar","A booked hour by the sea",None,
   "Online booking only. The booked hour is sauna time, so arrive 15 minutes early to change. Bring a swimsuit, a towel and a water bottle.",
   "https://www.loylykontti.fi/fi/saunas/helsinki/sornainen"],

@@ -139,6 +139,13 @@ against its own sites (`verify_venue.py berlin` for one city). Verdicts:
 Re-run it before any refresh of the guide. It found the Westin's renovation banner,
 which had expired three months earlier and was still posted.
 
+Every audit script opens pages through `city.fetch`, which tries a failed connection or a 5xx
+again after 5 s and 20 s, so one slow answer to a GitHub runner is no longer an `UNREACHABLE`.
+A status like 403 or 404 is an answer and is not retried. The workflow writes the issue text
+into a file through quoted heredocs and posts it with `--body-file`: from 30 November 2026 an
+apostrophe in a single-quoted string ended the shell string, the step died, and issue #1 went
+three weeks without an update. Keep text that goes into the issue out of shell quotes.
+
 ## The repo is the source of truth; Notion is generated
 
 Direction of travel was flipped on 3 September 2026. Venue facts live in the city's

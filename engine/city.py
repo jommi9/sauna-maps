@@ -9,7 +9,7 @@ engine/ names a city.
 
     python3 engine/city.py          # list the cities, one per line
 """
-import json, os, sys
+import json, os, sys, time, urllib.error, urllib.request
 
 ENGINE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(ENGINE)
@@ -19,6 +19,26 @@ REPO = "jommi9/sauna-maps"
 # The public home of the maps: the hub, with each city at HUB + "<slug>/".
 HUB = "https://jommi.fi/sauna/"
 UA = {"User-Agent": f"sauna-maps/1.0 (personal project; https://github.com/{REPO})"}
+
+def fetch(url, timeout=40, headers=None, tries=3):
+    """Open a venue's page, trying again after a pause when the connection fails.
+
+    A site that times out once from a GitHub runner is usually fine a minute later, and a
+    single dropped connection used to make the weekly audit call a venue UNREACHABLE. A
+    refusal with a status (404, 403, 429) is an answer, not a hiccup, so it is not retried;
+    a 5xx or a failed connection is, after 5 s and then 20 s.
+    """
+    req = urllib.request.Request(url, headers=headers or UA)
+    for n in range(tries):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            if e.code < 500 or n == tries - 1:
+                raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
+            if n == tries - 1:
+                raise
+        time.sleep((5, 20)[min(n, 1)])
 
 # Optional: "live" (true once the city is open on the hub at HUB + slug, so that copy is checked too),
 # "currency" (the sign prices are written in, default "€"), "temp" ("F" to show

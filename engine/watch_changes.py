@@ -38,7 +38,7 @@ def times(s):
     return {f"{int(h):02d}:{mi}" for h, mi in re.findall(TIME, norm(s)) if int(h) <= 24}
 
 def page_text(url):
-    raw = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40)\
+    raw = city.fetch(url, timeout=40)\
             .read(700_000).decode("utf-8", "replace")
     body = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
     return norm(re.sub(r"<[^>]+>", " ", body))
