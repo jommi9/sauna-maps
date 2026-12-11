@@ -61,9 +61,9 @@ V = [
  ["Lützow Sauna",52.50154,13.36890,"Standalone sauna","Tiergarten",24,"€24 / 2h · €27 / 3h · €30 day","no","No verified USC access",
   "90°C sauna, sanarium, steam bath, hourly Aufguss","30°C pool and 14°C plunge","Closed Tuesdays; check other daily hours","Excellent classic hot–cold cycles",None,None,
   "https://www.luetzow-sauna.de/start"],
- ["ANTI SPA",52.53125,13.40084,"Sauna & cold plunge studio","Mitte",29,"Regular sessions around €29; promos vary","yes","Classic 4×/mo · Premium & Max 8×/mo",
+ ["ANTI SPA",52.53125,13.40084,"Sauna & cold plunge studio","Mitte",None,"2-for-1 welcome pass for a first visit · membership €129 / month (usually €169) · single sessions priced on their booking page","yes","Classic 4×/mo · Premium & Max 8×/mo",
   "Cedar sauna, lounge; swimwear mandatory","Proper cold plunge","Session based","Best USC sauna plus serious cold plunge","Best cold plunge",None,
-  "https://www.antispaces.com/spa/welcome-pass"],
+  "https://www.antispaces.com/spa"],
  # Read off fitnesscompany-berlin.de (sauna, Tarife, opening hours) and its Urban Sports Club
  # listing on 20 Oct 2026. The USC listing does not mention the sauna; a gym check-in includes
  # it, per a regular's visits. Coordinates: midway between two directory geocodes ~90 m apart.
@@ -142,7 +142,8 @@ OPEN = {
  "sly Berlin": {"weekly": D(360, 1380), "src": "listed"},
  "Saunabad Prenzlauer Berg": {"weekly": [[900, 1440]] * 6 + [[720, 1440]], "src": "venue"},
  "The Westin Grand \u2014 Gezer Spa": {"weekly": D(840, 1320), "src": "venue"},
- "ANTI SPA": {"weekly": D(420, 960), "src": "venue"},
+ # Read off antispaces.com/spa/book on 11 December 2026: "opening hours | MON–SUN 7 AM – 11 PM".
+ "ANTI SPA": {"weekly": D(420, 1380), "src": "venue"},
  # Reopened after the 2026 summer break. The winter listing (1 Oct to 30 Apr) was read
  # off berlinerbaeder.de on 8 Oct 2026; the summer listing is not published yet, so the
  # same hours stand in for it until May. Windows end at last entry (an hour before the
@@ -161,11 +162,14 @@ HOURS_TEXT = {
  "Hotel Palace \u2014 Palace Spa": "Mon\u2013Sat 06:30\u201322:00 \u00b7 Sun & holidays 08:00\u201322:00; mixed sauna from 16:30",
  "Titanic Gendarmenmarkt \u2014 BeFine": "Mon\u2013Thu 12:30\u201321:00 \u00b7 Fri\u2013Sat 10:00\u201321:00 \u00b7 Sun 10:00\u201318:30",
  "Steigenberger \u2014 Sky Spa": "Mon\u2013Fri 14:00\u201322:00 \u00b7 Sat 10:00\u201322:00 \u00b7 Sun 10:00\u201318:00",
- "L\u00fctzow Sauna": "Mon 18:00\u201323:00 \u00b7 Wed, Fri\u2013Sun 16:00\u201323:00 \u00b7 closed Tue & Thu",
+ # luetzow-sauna.de redirects to google.de since at least 11 December 2026, so nothing here can be
+ # re-read off its own site. Kept, with a warning, until the audit says the site is back or it is
+ # confirmed closed.
+ "L\u00fctzow Sauna": "Its website went offline in December 2026, so these hours are unconfirmed \u00b7 Mon 18:00\u201323:00 \u00b7 Wed, Fri\u2013Sun 16:00\u201323:00 \u00b7 closed Tue & Thu",
  "LIQUIDROM": "Mon\u2013Thu 10:00\u201324:00 \u00b7 Fri\u2013Sun 10:00\u201301:00",
  "InterContinental Berlin": "Daily 07:00\u201321:00 (Spa Card); Time Card Mon\u2013Fri 07:00\u201315:00",
  "Finnland Zentrum": "By arrangement \u2014 book by phone or email (+49 30 781 81 89)",
- "ANTI SPA": "Open Spa daily 07:00\u201316:00 for self-guided sauna and cold plunge; guided sessions at other times \u2014 timetable on their site and Instagram",
+ "ANTI SPA": "Daily 07:00\u201323:00 \u00b7 guided and self-guided sessions, booked online \u2014 timetable on their site and Instagram",
  "The Westin Grand \u2014 Gezer Spa": "Daily 14:00\u201322:00 \u2014 only the Sanarium is running while two saunas are repaired",
  "Stadtbad Neuk\u00f6lln": "Sauna Mon 12:00\u201322:30 (women only) \u00b7 Tue\u2013Sun 10:00\u201322:30 \u00b7 last entry 21:30",
  "Saunabad Prenzlauer Berg": "Mon\u2013Sat 15:00\u201324:00 \u00b7 Sun 12:00\u201324:00",
