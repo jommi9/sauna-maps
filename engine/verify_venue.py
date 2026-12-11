@@ -77,12 +77,17 @@ def check(name, url):
         except ValueError: continue
         if d < today: ev["expired_notice"].append(m.group(0))
     ev["pause_flags"] = [p for p in PAUSE if re.search(p, low)]
+    # The words around the first match, so a human can tell at once what is shut: Stadtbad
+    # Neukölln's "Kleine Halle ... vorübergehend geschlossen" in December 2026 was its small pool
+    # hall, while the sauna was open.
+    first = next((m for p in PAUSE for m in [re.search(p, low)] if m), None)
+    ev["pause_said"] = txt[max(0, first.start() - 70):first.end() + 10].strip() if first else ""
     if ev["dead_flags"]:                      ev["verdict"], ev["why"] = "LIKELY CLOSED", ", ".join(ev["dead_flags"])
     elif ev["sauna_mentions"] == 0:           ev["verdict"], ev["why"] = "SUSPECT", "own site never says 'sauna'"
     elif ev["pause_flags"] and ev["expired_notice"]:
         ev["verdict"] = "STALE NOTICE"
         ev["why"] = f"closure banner expired {ev['expired_notice'][0]} but is still posted"
-    elif ev["pause_flags"]:                   ev["verdict"], ev["why"] = "PAUSED", ", ".join(ev["pause_flags"])
+    elif ev["pause_flags"]:                   ev["verdict"], ev["why"] = "PAUSED", f'"... {ev["pause_said"]}"' 
     elif ev["prices"] or ev["hours"]:         ev["verdict"], ev["why"] = "OK", "live, mentions sauna, publishes prices/hours"
     else:                                     ev["verdict"], ev["why"] = "THIN", "live and mentions sauna, but no prices or hours found"
     return ev
@@ -93,7 +98,8 @@ def line(e):
     extra = ""
     if e.get("prices"): extra += "  " + " ".join(e["prices"][:3])
     if e.get("hours"):  extra += "  " + e["hours"][0]
-    return f"{mark}{e['verdict']:14} {e['name'][:34]:36}{extra}   {e['why'][:46]}"
+    why = e["why"] if e["verdict"] == "PAUSED" else e["why"][:46]   # the quoted sentence is the point
+    return f"{mark}{e['verdict']:14} {e['name'][:34]:36}{extra}   {why}"
 
 if __name__ == "__main__":
     if len(sys.argv) == 3:
